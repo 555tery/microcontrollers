@@ -10,3 +10,6 @@
 
 - V3/V4: [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48630545123). Both passed 17,943 differential retirements and 449 cycles/256 benchmark instructions. Eight-seed medians V0/V1/V3/V4: 111.467/125.709/104.295/67.964 MHz; 13.933/50.284/59.465/38.750 MIPS; modeled speedup V3 4.267789x. Area V3 1026 COMB/63 FF/0 BRAM; V4 725/64/1. V3 best throughput in this run.
 - Frozen [functional contract](docs/functional-contract.md). V5/V6 single-cycle candidates: [method](docs/single-cycle.md); CI pending.
+
+- V5/V6: [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48631509289). Both passed 17,943 differential retirements and 256 benchmark cycles/256 instructions. Matched eight-seed medians V0/V1/V3/V5/V6: 111.467/124.946/103.639/63.223/60.394 MHz; MIPS 13.933/49.978/59.091/63.223/60.394; V5 speedup 4.537541x. V5 area 1414 COMB/45 FF/0 BRAM; V6 1048/45/0. Single-cycle confirmed in simulation; critical path limits clock.
+- V7/V8/V9: [pipelined fetch](docs/pipelined-fetch.md); validation pending.
