@@ -1,0 +1,31 @@
+name: Short cycle experiment
+on:
+  push:
+    branches: ['experiment/short-cycle']
+  pull_request:
+    branches: ['experiment/short-cycle']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - name: Differential simulation
+        run: |
+          set -o pipefail
+          mkdir -p results
+          iverilog -g2012 -Wall -s tb_short_cycle -o /tmp/compare rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v1.v tests/tb_short_cycle.v
+          vvp /tmp/compare | tee results/comparison.txt
+      - name: Synthesis smoke test
+        run: |
+          set -o pipefail
+          yosys -p 'read_verilog rtl/optimized/microcontroller_v1.v; synth -top microcontroller_v1; check -assert; stat' | tee results/v1-synthesis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: short-cycle-results
+          path: results/
