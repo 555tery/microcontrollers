@@ -1,0 +1,28 @@
+name: ECP5 timing comparison
+on:
+  push:
+    branches: ['experiment/ecp5-timing']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  route:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify benchmark
+        run: |
+          set -o pipefail
+          mkdir -p results
+          iverilog -g2012 -s tb_timing -o /tmp/bench rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v1.v synthesis/timing_top.v tests/tb_timing.v
+          vvp /tmp/bench | tee results/benchmark.txt
+      - name: Map and route both designs
+        run: bash synthesis/ecp5.sh
+      - name: Save reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecp5-timing-results
+          path: results/

@@ -1,0 +1,6 @@
+# ECP5 timing experiment
+Independent experiment from V1, no changes to either CPU RTL. Same target Lattice LFE5U-25F, CABGA381, speed grade 6; identical external wrapper ports and 128-word initial memory; ADC enabled at address 127. One clock, 100 MHz requested (not assumed achievable), three placement seeds. I/O locations unconstrained, so core register-to-register Fmax estimate, not a board timing signoff. Tools installed from Ubuntu 24.04 apt, versions recorded. No physical device.
+
+Workload: LOAD ADC; ADD constant 7 from address 64; STORE address 65; NOP and wrap. Compare 64 iterations with input held constant within each iteration. V0=32 and V1=10 cycles per iteration; CPI=8 and 2.5 respectively. Speedup at equal frequency=3.2, not the previous mixed-workload 3.428899. Compare throughput using post-route Fmax for each design. Report all seeds and median, not best alone. Results specific to this wrapper, program, target, tools and constraints. Different memory inference and debug removal may affect area. A single workload cannot establish general speedup or fidelity to original student HDL.
+
+No artificial clock generator or physical board required. To reproduce, run `bash synthesis/ecp5.sh` from repository root after installing yosys, nextpnr-ecp5, Python 3. CI also runs benchmark testbench.
