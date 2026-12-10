@@ -1,0 +1,26 @@
+name: HDL baseline
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - name: Simulate
+        run: |
+          set -o pipefail
+          mkdir -p results
+          iverilog -g2012 -Wall -s tb_v0 -o /tmp/v0 rtl/baseline/microcontroller_v0.v tests/tb_v0.v
+          vvp /tmp/v0 | tee results/simulation.txt
+      - name: Generic synthesis
+        run: |
+          set -o pipefail
+          yosys -p 'read_verilog rtl/baseline/microcontroller_v0.v; synth -top microcontroller_v0; check -assert; stat' | tee results/synthesis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-results
+          path: results/
