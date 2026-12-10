@@ -8,7 +8,7 @@ for v in 8 11 12 16; do
     flags=""
     case "$mapping" in lut) flags="-nobram";; ff) flags="-nobram -nolutram";; esac
     tag="m-v${v}-${mapping}"
-    yosys -p "read_verilog rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v1.v rtl/optimized/microcontroller_v2.v rtl/optimized/microcontroller_v3.v rtl/optimized/microcontroller_v5.v rtl/optimized/microcontroller_v7.v rtl/optimized/microcontroller_v10.v rtl/optimized/microcontroller_v13.v synthesis/timing_top.v synthesis/arith_top.v; synth_ecp5 $flags -top timing_v${v} -json results/${tag}.json; check -assert; stat" > "results/${tag}-synth.log" 2>&1
+    yosys -p "read_verilog rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v1.v rtl/optimized/microcontroller_v2.v rtl/optimized/microcontroller_v3.v rtl/optimized/microcontroller_v5.v rtl/optimized/microcontroller_v7.v rtl/optimized/microcontroller_v10.v rtl/optimized/microcontroller_v13.v synthesis/timing_top.v synthesis/arith_top.v; synth_ecp5 $flags -top timing_v${v} -json results/${tag}.json; check -assert; stat" > "results/${tag}-synth.log" 2>&1 || { tail -100 "results/${tag}-synth.log"; exit 1; }
   done
 done
 route() {

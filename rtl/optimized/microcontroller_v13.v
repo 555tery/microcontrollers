@@ -29,12 +29,13 @@ module microcontroller_v13 #(
     wire [15:0] bx=b^{16{sub}};
     wire [16:0] native_sum={reg1,1'b1}+{bx,sub};
     wire [15:0] arithmetic;
+    genvar k;
     generate
         if(ALU_MODE==1) begin: cla4
             wire [3:0] p,g;
             wire [4:0] c;
             assign c[0]=sub;
-            for(genvar k=0;k<4;k=k+1) begin: group
+            for(k=0;k<4;k=k+1) begin: group
                 wire [3:0] x=reg1[4*k+:4], y=bx[4*k+:4];
                 wire [4:0] raw={1'b0,x}+{1'b0,y};
                 assign p[k]=&(x^y);
