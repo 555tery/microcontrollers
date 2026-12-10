@@ -1,0 +1,31 @@
+name: Single-cycle throughput
+on:
+  push:
+    branches: ['experiment/single-cycle']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify both ALU variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for shared in 0 1; do
+            iverilog -g2012 -s tb_single_cycle -Ptb_single_cycle.SHARED=$shared -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v5.v tests/tb_single_cycle.v
+            vvp /tmp/diff | tee results/single-diff-$shared.txt
+            iverilog -g2012 -s tb_single_timing -Ptb_single_timing.SHARED=$shared -o /tmp/bench rtl/optimized/microcontroller_v5.v tests/tb_single_timing.v
+            vvp /tmp/bench | tee results/single-bench-$shared.txt
+          done
+      - name: Route
+        run: bash synthesis/single_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-cycle-results
+          path: results/

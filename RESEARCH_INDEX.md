@@ -7,3 +7,6 @@
 
 - V2: [48-run BRAM/placement study](https://github.com/555tery/microcontrollers/actions/runs/48629814932). Differential checks passed 17,943 instructions. Across 8 seeds at 100/150 MHz targets (identical achieved values), median Fmax V0 108.326, V1 123.305, V2 71.685 MHz; logic cells 605/1188/1023; BRAM 1/0/1; modeled benchmark speedups 1/3.642482/2.117603. V2 successfully restores BRAM but loses performance.
 - V3/V4 prefetch candidates: [methodology](docs/prefetch.md), validation pending.
+
+- V3/V4: [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48630545123). Both passed 17,943 differential retirements and 449 cycles/256 benchmark instructions. Eight-seed medians V0/V1/V3/V4: 111.467/125.709/104.295/67.964 MHz; 13.933/50.284/59.465/38.750 MIPS; modeled speedup V3 4.267789x. Area V3 1026 COMB/63 FF/0 BRAM; V4 725/64/1. V3 best throughput in this run.
+- Frozen [functional contract](docs/functional-contract.md). V5/V6 single-cycle candidates: [method](docs/single-cycle.md); CI pending.

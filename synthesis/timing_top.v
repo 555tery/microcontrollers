@@ -26,3 +26,13 @@ module timing_v4(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output hal
     microcontroller_v3 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SPLIT_ADC(1))
     cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
 endmodule
+
+module timing_v5(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output halted);
+    microcontroller_v5 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SHARED_ALU(0))
+      cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
+endmodule
+
+module timing_v6(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output halted);
+    microcontroller_v5 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SHARED_ALU(1))
+      cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
+endmodule
