@@ -1,4 +1,4 @@
 # Research index
 
 - V0: reconstructed eight-cycle baseline; [specification](docs/baseline.md). [CI passed](https://github.com/555tery/microcontrollers/actions/runs/48593539456).
-- V1 (candidate): two/three-cycle implementation; [design, bound and verification scope](docs/short-cycle.md). Differential test and synthesis pending CI confirmation; physical speedup not established.
+- V1: two/three-cycle implementation; [design, bound and verification scope](docs/short-cycle.md). [CI experiment 48596875752](https://github.com/555tery/microcontrollers/actions/runs/48596875752), RTL commit `6131b27cd684d1e9e2c88bd2038d7218a0cd931a`. Differential simulation passed 4,096 opcode/address pairs and 17,943 retired instructions, with full architectural state comparison. V0: 143,544 cycles; V1: 41,863 cycles (11,966 two-cycle and 5,977 three-cycle instructions); 3.428899x cycle speedup at equal frequency. Generic Yosys synthesis and check passed. Finite tests, not formal equivalence; no FPGA timing or original RTL comparison yet. ADC held constant per instruction; mid-instruction reset and cycle-level debug equivalence excluded. No claim of physical speedup.
