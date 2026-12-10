@@ -16,3 +16,5 @@
 
 - V7/V8/V9: [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48632093681). Each passed 17,943 differential retirements and 257 cycles for the 256-instruction benchmark. Matched eight-seed median Fmax V0/V5/V7/V8/V9 = 111.134/63.223/77.173/77.409/73.923 MHz; throughput 13.892/63.223/76.872/77.108/73.636 MIPS. V8 best median throughput (5.550631x V0), area 842 COMB/59 FF/0 BRAM; V7 938/59/0, V9 876/67/0. Estimates for ECP5, benchmark-specific; no hardware measurement.
 - Branch policy: all subsequent CPU optimization work takes place on `experiment/optimization`. Prior experiment commits are ancestors of this branch; no need to retain their branch refs for source history. See [branch policy](docs/branch-policy.md).
+
+- V10/V11/V12: [three-stage pipeline experiment](docs/three-stage.md). Operand read separated from execute, data-store forwarding and code-store flush. Benchmark expectation 258 cycles, timing and functional validation pending.

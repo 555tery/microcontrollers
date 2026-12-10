@@ -51,3 +51,18 @@ module timing_v9(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output hal
     microcontroller_v7 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SHARED_ALU(0),.PREDECODE(1))
       cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
 endmodule
+
+module timing_v10(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output halted);
+    microcontroller_v10 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SHARED_ALU(0),.PREDECODE(0))
+      cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
+endmodule
+
+module timing_v11(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output halted);
+    microcontroller_v10 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SHARED_ALU(1),.PREDECODE(0))
+      cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
+endmodule
+
+module timing_v12(input clk,rst,input [15:0] adc,output [15:0] vga,acc,output halted);
+    microcontroller_v10 #(.MEM_INIT_FILE("benchmarks/timing.hex"),.ADC_ADDR(127),.SHARED_ALU(0),.PREDECODE(1))
+      cpu(.clk(clk),.rst(rst),.adc(adc),.vga(vga),.reg1(acc),.halt_flag(halted));
+endmodule

@@ -1,0 +1,39 @@
+name: Three-stage throughput
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v10.v'
+      - 'tests/tb_three*.v'
+      - 'synthesis/three*'
+      - '.github/workflows/three-stage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify all variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 10 11 12; do
+            shared=0; predecode=0
+            if [ "$variant" = 11 ]; then shared=1; fi
+            if [ "$variant" = 12 ]; then predecode=1; fi
+            iverilog -g2012 -s tb_three_stage -Ptb_three_stage.SHARED=$shared -Ptb_three_stage.PREDECODE=$predecode -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v10.v tests/tb_three_stage.v
+            vvp /tmp/diff | tee results/three-diff-$variant.txt
+            iverilog -g2012 -s tb_three_timing -Ptb_three_timing.SHARED=$shared -Ptb_three_timing.PREDECODE=$predecode -o /tmp/bench rtl/optimized/microcontroller_v10.v tests/tb_three_timing.v
+            vvp /tmp/bench | tee results/three-bench-$variant.txt
+          done
+      - name: Route
+        run: bash synthesis/three_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-stage-results
+          path: results/
