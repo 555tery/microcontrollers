@@ -1,0 +1,40 @@
+name: One-hot register memory throughput
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v21.v'
+      - 'tests/tb_onehot*.v'
+      - 'synthesis/onehot*'
+      - '.github/workflows/onehot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify all variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 21 22 23 24; do
+            bits=3; par=0
+            if [ "$variant" = 22 ]; then bits=4; fi
+            if [ "$variant" = 23 ]; then bits=2; fi
+            if [ "$variant" = 24 ]; then par=1; fi
+            iverilog -g2012 -s tb_onehot -Ptb_onehot.BANK_BITS=$bits -Ptb_onehot.PARALLEL=$par -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v21.v tests/tb_onehot.v
+            vvp /tmp/diff | tee results/onehot-diff-$variant.txt
+            iverilog -g2012 -s tb_onehot_timing -Ptb_onehot_timing.BANK_BITS=$bits -Ptb_onehot_timing.PARALLEL=$par -o /tmp/bench rtl/optimized/microcontroller_v21.v tests/tb_onehot_timing.v
+            vvp /tmp/bench | tee results/onehot-bench-$variant.txt
+          done
+      - name: Route
+        run: bash synthesis/onehot_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: onehot-throughput-results
+          path: results/
