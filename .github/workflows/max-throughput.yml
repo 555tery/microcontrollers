@@ -1,0 +1,24 @@
+name: Maximum throughput memory mapping
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'synthesis/mapping*'
+      - '.github/workflows/max-throughput.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y yosys nextpnr-ecp5
+      - name: Sweep memory implementations
+        run: bash synthesis/mapping_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maximum-throughput-mapping-results
+          path: results/
