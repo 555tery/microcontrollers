@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p results
+yosys -V | tee results/versions.txt
+nextpnr-ecp5 --version 2>&1 | tee -a results/versions.txt
+for v in 0 1 2; do
+  yosys -p "read_verilog rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v1.v rtl/optimized/microcontroller_v2.v synthesis/timing_top.v; synth_ecp5 -top timing_v${v} -json results/bram-v${v}.json; check -assert; stat" > "results/bram-v${v}-synth.log" 2>&1
+done
+route() {
+  local v="$1" target="$2" seed="$3" tag="v$1-f$2-s$3"
+  nextpnr-ecp5 --25k --package CABGA381 --speed 6 --json "results/bram-v${v}.json" \
+      --freq "$target" --seed "$seed" --lpf-allow-unconstrained --timing-allow-fail \
+      --report "results/${tag}.json" --textcfg "results/${tag}.config" > "results/${tag}.log" 2>&1
+}
+export -f route
+for v in 0 1 2; do
+  for f in 100 150; do
+    for s in 1 2 3 4 5 6 7 8; do echo "$v $f $s"; done
+  done
+done | xargs -n 3 -P 4 bash -c 'route "$@"' _
+python3 synthesis/placement_summary.py | tee results/placement-summary.txt

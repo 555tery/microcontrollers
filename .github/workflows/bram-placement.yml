@@ -1,0 +1,32 @@
+name: BRAM and placement sweep
+on:
+  push:
+    branches: ['experiment/bram-placement']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Differential simulation
+        run: |
+          set -o pipefail
+          mkdir -p results
+          iverilog -g2012 -s tb_bram -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v2.v tests/tb_bram.v
+          vvp /tmp/diff | tee results/bram-diff.txt
+      - name: Verify timing workload
+        run: |
+          set -o pipefail
+          iverilog -g2012 -s tb_bram_timing -o /tmp/bench rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v1.v rtl/optimized/microcontroller_v2.v synthesis/timing_top.v tests/tb_bram_timing.v
+          vvp /tmp/bench | tee results/bram-bench.txt
+      - name: Placement sweep
+        run: bash synthesis/placement_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bram-placement-results
+          path: results/

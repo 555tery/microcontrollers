@@ -1,0 +1,5 @@
+# BRAM and placement experiment
+
+V2 preserves V1's schedule and ISA. The synchronous RAM output and ADC input are captured separately; a registered source selector muxes them downstream of memory. This removes the ADC mux from the memory read FF data input, which may enable Yosys BRAM inference. BRAM inference is a hypothesis until confirmed by routed utilization. No changes to V0/V1 RTL. Same differential test with V2 and the same benchmark. ADC stable during each instruction as before; not cycle-level equivalence.
+
+48 independent place-and-route runs: three architectures, two requested timing constraints (100/150 MHz), eight placement seeds, identical ECP5-25F speed 6 CABGA381, unconstrained external pin locations, same benchmark and external port wrapper. Target frequency is a tool constraint, not an achieved clock. All runs reported, including timing misses. Compare median Fmax at identical target, min/max and resource utilization. The within-netlist range isolates sensitivity to placement/routing heuristics, not architecture. Not a manual floorplan and not board-level timing signoff. No claims about original student RTL or actual device measurements. 
