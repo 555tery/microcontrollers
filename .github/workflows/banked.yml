@@ -1,0 +1,39 @@
+name: Banked four-stage throughput
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v17.v'
+      - 'tests/tb_banked*.v'
+      - 'synthesis/banked*'
+      - '.github/workflows/banked.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify all variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 17 18 19 20; do
+            bank=0; par=0
+            if [ "$variant" = 18 ] || [ "$variant" = 19 ]; then bank=1; fi
+            if [ "$variant" = 19 ] || [ "$variant" = 20 ]; then par=1; fi
+            iverilog -g2012 -s tb_banked -Ptb_banked.BANKED=$bank -Ptb_banked.PARALLEL=$par -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v17.v tests/tb_banked.v
+            vvp /tmp/diff | tee results/banked-diff-$variant.txt
+            iverilog -g2012 -s tb_banked_timing -Ptb_banked_timing.BANKED=$bank -Ptb_banked_timing.PARALLEL=$par -o /tmp/bench rtl/optimized/microcontroller_v17.v tests/tb_banked_timing.v
+            vvp /tmp/bench | tee results/banked-bench-$variant.txt
+          done
+      - name: Sweep memory implementations
+        run: bash synthesis/banked_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banked-throughput-results
+          path: results/

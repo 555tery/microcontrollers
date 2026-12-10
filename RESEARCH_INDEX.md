@@ -26,3 +26,5 @@
 - Objective clarified: maximize benchmark MIPS, with device resource capacity and successful P&R as hard constraints, no area penalty. New mapping sweep: V8/V11/V12/V16 with automatic RAM mapping, no BRAM, and no BRAM/LUTRAM (register memory), eight seeds per configuration. Same ECP5-25F and workload; rank only configurations with all seeds routed. V16 remains conditional on passing its RTL checks in arithmetic experiment. Post-synthesis functional equivalence and board timing not established.
 
 - Initial V13–V16 [run](https://github.com/555tery/microcontrollers/actions/runs/48634352758): all four variants passed 17,943 differential retirements and 258-cycle benchmark, but synthesis script exited before routing. Likely Verilog-2005 parser issue with inline genvar declaration; moved declaration outside loop and added synth error log output to both sweeps. Retry needed; no Fmax claimed.
+
+- V17–V20: [four-stage banking/parallel ALU experiment](docs/banked-pipeline.md). Added directed forwarding and code-write tests. Expected 259 benchmark cycles. 80 routes across auto and no-BRAM mapping, compare V8. Functional and physical validation pending.
