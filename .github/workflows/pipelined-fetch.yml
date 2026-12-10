@@ -1,7 +1,13 @@
 name: Pipelined fetch throughput
 on:
   push:
-    branches: ['experiment/pipelined-fetch']
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/**'
+      - 'tests/**'
+      - 'synthesis/**'
+      - 'benchmarks/**'
+      - '.github/workflows/pipelined-fetch.yml'
   workflow_dispatch:
 permissions:
   contents: read

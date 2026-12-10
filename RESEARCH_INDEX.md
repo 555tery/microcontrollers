@@ -13,3 +13,6 @@
 
 - V5/V6: [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48631509289). Both passed 17,943 differential retirements and 256 benchmark cycles/256 instructions. Matched eight-seed medians V0/V1/V3/V5/V6: 111.467/124.946/103.639/63.223/60.394 MHz; MIPS 13.933/49.978/59.091/63.223/60.394; V5 speedup 4.537541x. V5 area 1414 COMB/45 FF/0 BRAM; V6 1048/45/0. Single-cycle confirmed in simulation; critical path limits clock.
 - V7/V8/V9: [pipelined fetch](docs/pipelined-fetch.md); validation pending.
+
+- V7/V8/V9: [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48632093681). Each passed 17,943 differential retirements and 257 cycles for the 256-instruction benchmark. Matched eight-seed median Fmax V0/V5/V7/V8/V9 = 111.134/63.223/77.173/77.409/73.923 MHz; throughput 13.892/63.223/76.872/77.108/73.636 MIPS. V8 best median throughput (5.550631x V0), area 842 COMB/59 FF/0 BRAM; V7 938/59/0, V9 876/67/0. Estimates for ECP5, benchmark-specific; no hardware measurement.
+- Branch policy: all subsequent CPU optimization work takes place on `experiment/optimization`. Prior experiment commits are ancestors of this branch; no need to retain their branch refs for source history. See [branch policy](docs/branch-policy.md).
