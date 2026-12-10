@@ -20,3 +20,5 @@
 - V10/V11/V12: [three-stage pipeline experiment](docs/three-stage.md). Operand read separated from execute, data-store forwarding and code-store flush. Benchmark expectation 258 cycles, timing and functional validation pending.
 
 - V13–V16: [arithmetic and memory timing sweep](docs/arith-timing.md). Shared arithmetic with registered one-hot decode, 4-bit carry lookahead, 8-bit carry select and retimed forwarding. Validation pending.
+
+- V10–V12 validated: [CI](https://github.com/555tery/microcontrollers/actions/runs/48633686873). Each passed 17,943 differential retirements (26,551 clocks including resets/fill/code-write flushes, vs V0 143,544), benchmark 258 clocks/256 instructions. Matched 8-seed medians V0/V8/V10/V11/V12 Fmax 111.571/77.465/67.682/71.416/68.908 MHz, MIPS 13.946/77.164/67.157/70.863/68.373, COMB 664/842/536/376/343, FF 109/59/73/73/81, BRAM 1/0/2/2/2. V8 remains throughput leader; V11 trades 8.17% throughput for 55.34% fewer COMB and two additional BRAM blocks. No power claim. New V13–V16 run: https://github.com/555tery/microcontrollers/actions/runs/48634352758 (pending at recording).
