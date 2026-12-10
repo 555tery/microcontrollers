@@ -18,3 +18,5 @@
 - Branch policy: all subsequent CPU optimization work takes place on `experiment/optimization`. Prior experiment commits are ancestors of this branch; no need to retain their branch refs for source history. See [branch policy](docs/branch-policy.md).
 
 - V10/V11/V12: [three-stage pipeline experiment](docs/three-stage.md). Operand read separated from execute, data-store forwarding and code-store flush. Benchmark expectation 258 cycles, timing and functional validation pending.
+
+- V13–V16: [arithmetic and memory timing sweep](docs/arith-timing.md). Shared arithmetic with registered one-hot decode, 4-bit carry lookahead, 8-bit carry select and retimed forwarding. Validation pending.

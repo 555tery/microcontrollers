@@ -3,9 +3,12 @@ on:
   push:
     branches: ['experiment/optimization']
     paths:
-      - 'rtl/**'
-      - 'tests/**'
-      - 'synthesis/**'
+      - 'rtl/baseline/microcontroller_v0.v'
+      - 'rtl/optimized/microcontroller_v5.v'
+      - 'rtl/optimized/microcontroller_v7.v'
+      - 'tests/tb_pipelined*.v'
+      - 'synthesis/pipeline*'
+      - 'synthesis/timing_top.v'
       - 'benchmarks/**'
       - '.github/workflows/pipelined-fetch.yml'
   workflow_dispatch:

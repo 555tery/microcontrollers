@@ -1,0 +1,40 @@
+name: Arithmetic and memory timing
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v13.v'
+      - 'tests/tb_arith*.v'
+      - 'synthesis/arith*'
+      - '.github/workflows/arith-timing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify all variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 13 14 15 16; do
+            mode=0; retime=0
+            if [ "$variant" = 14 ]; then mode=1; fi
+            if [ "$variant" = 15 ]; then mode=2; fi
+            if [ "$variant" = 16 ]; then retime=1; fi
+            iverilog -g2012 -s tb_arith -Ptb_arith.MODE=$mode -Ptb_arith.RETIME=$retime -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v13.v tests/tb_arith.v
+            vvp /tmp/diff | tee results/arith-diff-$variant.txt
+            iverilog -g2012 -s tb_arith_timing -Ptb_arith_timing.MODE=$mode -Ptb_arith_timing.RETIME=$retime -o /tmp/bench rtl/optimized/microcontroller_v13.v tests/tb_arith_timing.v
+            vvp /tmp/bench | tee results/arith-bench-$variant.txt
+          done
+      - name: Route
+        run: bash synthesis/arith_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arith-timing-results
+          path: results/
