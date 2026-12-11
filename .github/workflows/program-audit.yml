@@ -1,0 +1,24 @@
+name: Independent program and synthesis audit
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'tests/tb_program_audit.v'
+      - 'synthesis/audit*'
+      - '.github/workflows/program-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - run: bash synthesis/audit_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-program-audit
+          path: results/
