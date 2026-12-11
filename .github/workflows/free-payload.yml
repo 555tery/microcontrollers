@@ -1,0 +1,37 @@
+name: Universal resetless pipeline payload timing
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v64.v'
+      - 'rtl/optimized/microcontroller_v65.v'
+      - 'rtl/optimized/microcontroller_v66.v'
+      - 'rtl/optimized/microcontroller_v67.v'
+      - 'synthesis/free_payload*'
+      - 'tests/tb_free_payload.v'
+      - '.github/workflows/free-payload.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 64 65 66 67; do
+            iverilog -g2012 -DCPU_MODULE=microcontroller_v$variant -s tb_free_payload -Ptb_free_payload.MODE=1 -Ptb_free_payload.TRUTH=1 -o /tmp/free_payload rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v$variant.v tests/tb_free_payload.v
+            vvp /tmp/free_payload | tee results/free-payload-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/free_payload_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-free-payload-results
+          path: results/
