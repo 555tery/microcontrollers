@@ -1,0 +1,37 @@
+name: Universal split carry chain with ABC9
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v78.v'
+      - 'synthesis/split_carry*'
+      - 'tests/tb_split_carry.v'
+      - '.github/workflows/split-carry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 78 79 80 81 82 83; do
+            n=$((variant-78))
+            split=$((4*(n%3+1)))
+            style=$((n/3))
+            iverilog -g2012 -s tb_split_carry -Ptb_split_carry.MODE=1 -Ptb_split_carry.TRUTH=1 -Ptb_split_carry.SPLIT=$split -Ptb_split_carry.CARRY_STYLE=$style -o /tmp/split rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v78.v tests/tb_split_carry.v
+            vvp /tmp/split | tee results/split-carry-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/split_carry_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-split-carry-results
+          path: results/
