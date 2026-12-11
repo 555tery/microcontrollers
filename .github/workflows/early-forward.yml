@@ -1,0 +1,40 @@
+name: Universal banked early forwarding
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v94.v'
+      - 'rtl/optimized/microcontroller_v95.v'
+      - 'synthesis/early_forward*'
+      - 'tests/tb_early_forward.v'
+      - '.github/workflows/early-forward.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 94 95 96 97 98 99; do
+            n=$((variant-94))
+            source=$((94+n%2))
+            early=1; flat=0
+            if [ "$n" -ge 2 ]; then flat=1; fi
+            if [ "$n" -ge 2 ] && [ "$n" -lt 4 ]; then early=0; fi
+            iverilog -g2012 -DCPU_MODULE=microcontroller_v$source -s tb_early_forward -Ptb_early_forward.MODE=1 -Ptb_early_forward.TRUTH=1 -Ptb_early_forward.EARLY_MATCH=$early -Ptb_early_forward.FLAT_FORWARD=$flat -o /tmp/fwd rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v$source.v tests/tb_early_forward.v
+            vvp /tmp/fwd | tee results/early-forward-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/early_forward_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-early-forward-results
+          path: results/
