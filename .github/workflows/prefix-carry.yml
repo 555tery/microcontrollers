@@ -1,0 +1,35 @@
+name: Universal parallel prefix carry with ABC9
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v84.v'
+      - 'synthesis/prefix_carry*'
+      - 'tests/tb_prefix_carry.v'
+      - '.github/workflows/prefix-carry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 84 85 86 87; do
+            n=$((variant-84))
+            iverilog -g2012 -s tb_prefix_carry -Ptb_prefix_carry.MODE=1 -Ptb_prefix_carry.TRUTH=1 -Ptb_prefix_carry.SPARSE=$((n%2)) -Ptb_prefix_carry.FOLD=$((n/2)) -o /tmp/prefix rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v84.v tests/tb_prefix_carry.v
+            vvp /tmp/prefix | tee results/prefix-carry-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/prefix_carry_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-prefix-carry-results
+          path: results/

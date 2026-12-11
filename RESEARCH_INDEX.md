@@ -75,3 +75,5 @@
 - V78–V83 [split carry with ABC9](docs/split-carry.md): carry-select and comparison-derived carry at 4/8/12-bit splits on V40, with directed carry/borrow boundaries and V40/V60 controls; 86,016 generic gate retirements and 256 routes planned. V68–V77 audits pending at launch.
 
 - V68–V71 [generic audit passed](https://github.com/555tery/microcontrollers/actions/runs/48720770022): 64,512 mapped-netlist retirements, 192 routes. Best ordinary MIPS V68/V69/V70/V71=150.650/139.824/148.993/145.355; best medians 141.963/135.511/136.033/137.114. Unified carry path moved delay before adder; no improvement over V40. V72–V77 RTL passed, mapped audit pending. V78–V83 split carry [CI](https://github.com/555tery/microcontrollers/actions/runs/48721481954) queued. No board signoff.
+
+- V84–V87 [parallel prefix carry](docs/prefix-carry.md): full and sparse prefix networks, with optional XOR-folded result selection. V40/V60 controls, 64,512 generic gate retirements and 192 routes planned. V72–V77 RTL passed, V78–V83 pending at launch.
