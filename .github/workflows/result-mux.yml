@@ -1,0 +1,40 @@
+name: Universal direct ALU result selection
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v56.v'
+      - 'synthesis/result_mux*'
+      - 'tests/tb_result_mux.v'
+      - '.github/workflows/result-mux.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 56 57 58 59; do
+            mux=1; adc=0
+            case "$variant" in
+              57) mux=2;;
+              58) adc=1;;
+              59) mux=2; adc=1;;
+            esac
+            iverilog -g2012 -s tb_result_mux -Ptb_result_mux.MODE=1 -Ptb_result_mux.TRUTH=1 -Ptb_result_mux.OUTPUT_MUX=$mux -Ptb_result_mux.ADC_PARALLEL=$adc -o /tmp/result_mux rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v56.v tests/tb_result_mux.v
+            vvp /tmp/result_mux | tee results/result-mux-rtl-$variant.txt
+          done
+      - name: Generic synthesis, independent and holdout programs, routing
+        run: bash synthesis/result_mux_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-result-mux-results
+          path: results/
