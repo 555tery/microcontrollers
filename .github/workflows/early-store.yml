@@ -1,0 +1,40 @@
+name: Universal banked early store enable
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v88.v'
+      - 'rtl/optimized/microcontroller_v89.v'
+      - 'synthesis/early_store*'
+      - 'tests/tb_early_store.v'
+      - '.github/workflows/early-store.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 88 89 90 91 92 93; do
+            n=$((variant-88))
+            source=$((88+n%2))
+            early=1; direct=0
+            if [ "$n" -ge 2 ]; then direct=1; fi
+            if [ "$n" -ge 2 ] && [ "$n" -lt 4 ]; then early=0; fi
+            iverilog -g2012 -DCPU_MODULE=microcontroller_v$source -s tb_early_store -Ptb_early_store.MODE=1 -Ptb_early_store.TRUTH=1 -Ptb_early_store.EARLY_STORE=$early -Ptb_early_store.DIRECT_BANK=$direct -o /tmp/store rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v$source.v tests/tb_early_store.v
+            vvp /tmp/store | tee results/early-store-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/early_store_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-early-store-results
+          path: results/
