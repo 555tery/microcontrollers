@@ -1,0 +1,40 @@
+name: Universal masked logic and registered output control
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v52.v'
+      - 'synthesis/maskalu*'
+      - 'tests/tb_maskalu.v'
+      - '.github/workflows/maskalu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 52 53 54 55; do
+            mask=1; vga=0
+            case "$variant" in
+              53) mask=2;;
+              54) vga=1;;
+              55) mask=2; vga=1;;
+            esac
+            iverilog -g2012 -s tb_maskalu -Ptb_maskalu.MODE=1 -Ptb_maskalu.TRUTH=1 -Ptb_maskalu.MASK_MODE=$mask -Ptb_maskalu.EARLY_VGA=$vga -o /tmp/maskalu rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v52.v tests/tb_maskalu.v
+            vvp /tmp/maskalu | tee results/maskalu-rtl-$variant.txt
+          done
+      - name: Single netlist program tests and routing
+        run: bash synthesis/maskalu_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-maskalu-results
+          path: results/
