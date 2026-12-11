@@ -1,0 +1,40 @@
+name: Universal ABC9 carry-input and mux optimization
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v60.v'
+      - 'synthesis/carry_input*'
+      - 'tests/tb_carry_input.v'
+      - '.github/workflows/carry-input.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 60 61 62 63; do
+            mode=1; carry=1
+            case "$variant" in
+              61) carry=2;;
+              62) mode=2;;
+              63) mode=2; carry=2;;
+            esac
+            iverilog -g2012 -s tb_carry_input -Ptb_carry_input.MODE=$mode -Ptb_carry_input.TRUTH=1 -Ptb_carry_input.CARRY_FORM=$carry -o /tmp/carry_input rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v60.v tests/tb_carry_input.v
+            vvp /tmp/carry_input | tee results/carry-input-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/carry_input_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-carry-input-results
+          path: results/
