@@ -1,0 +1,40 @@
+name: Universal early decode throughput
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v44.v'
+      - 'synthesis/predecode*'
+      - 'tests/tb_predecode.v'
+      - '.github/workflows/predecode.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 44 45 46 47; do
+            mode=1; truth=1; same=0; early=0
+            case "$variant" in
+              45) early=1;;
+              46) mode=0; truth=0; same=1;;
+              47) mode=0; truth=0; same=1; early=1;;
+            esac
+            iverilog -g2012 -s tb_predecode -Ptb_predecode.MODE=$mode -Ptb_predecode.TRUTH=$truth -Ptb_predecode.SKIP_SAME=$same -Ptb_predecode.EARLY_PREP=$early -o /tmp/predecode rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v44.v tests/tb_predecode.v
+            vvp /tmp/predecode | tee results/predecode-rtl-$variant.txt
+          done
+      - name: Single netlist program tests and routing
+        run: bash synthesis/predecode_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-predecode-results
+          path: results/
