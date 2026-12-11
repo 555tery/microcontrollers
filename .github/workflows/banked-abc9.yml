@@ -1,0 +1,38 @@
+name: Universal banked memory with ABC9
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v72.v'
+      - 'rtl/optimized/microcontroller_v75.v'
+      - 'synthesis/banked_abc9*'
+      - 'tests/tb_banked_abc9.v'
+      - '.github/workflows/banked-abc9.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 72 73 74 75 76 77; do
+            source=72
+            if [ "$variant" -ge 75 ]; then source=75; fi
+            bits=$((variant-source+1))
+            iverilog -g2012 -DCPU_MODULE=microcontroller_v$source -s tb_banked_abc9 -Ptb_banked_abc9.MODE=1 -Ptb_banked_abc9.TRUTH=1 -Ptb_banked_abc9.BANK_BITS=$bits -o /tmp/banked rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v$source.v tests/tb_banked_abc9.v
+            vvp /tmp/banked | tee results/banked-abc9-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/banked_abc9_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-banked-abc9-results
+          path: results/
