@@ -1,0 +1,45 @@
+name: Group arithmetic and truth-table ALU
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v34.v'
+      - 'tests/tb_groupalu*.v'
+      - 'synthesis/groupalu*'
+      - '.github/workflows/groupalu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify all variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 34 35 36 37 38 39; do
+            mode=1; adder=0; truth=0
+            case "$variant" in
+              34) adder=1;;
+              35) adder=2;;
+              36) adder=3;;
+              37) truth=1;;
+              38) adder=2; truth=1;;
+              39) mode=2; truth=1;;
+            esac
+            iverilog -g2012 -s tb_groupalu -Ptb_groupalu.MODE=$mode -Ptb_groupalu.ADDER=$adder -Ptb_groupalu.TRUTH=$truth -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v34.v tests/tb_groupalu.v
+            vvp /tmp/diff | tee results/groupalu-diff-$variant.txt
+            iverilog -g2012 -s tb_groupalu_timing -Ptb_groupalu_timing.MODE=$mode -Ptb_groupalu_timing.ADDER=$adder -Ptb_groupalu_timing.TRUTH=$truth -o /tmp/bench rtl/optimized/microcontroller_v34.v tests/tb_groupalu_timing.v
+            vvp /tmp/bench | tee results/groupalu-bench-$variant.txt
+          done
+      - name: Route
+        run: bash synthesis/groupalu_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: groupalu-throughput-results
+          path: results/

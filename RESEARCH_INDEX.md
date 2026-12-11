@@ -39,3 +39,5 @@
 - V25–V28: [early ALU preparation and timing-driven placement](docs/earlyalu.md); 80 candidate routes, 150/200 MHz requested constraints, achieved timing and validation pending.
 
 - V25–V28 [successful CI](https://github.com/555tery/microcontrollers/actions/runs/48710933840): each passed 18,004 retirements and 259 cycles/256 instructions; 80 routes succeeded. At both requested constraints, median/best MIPS V17 130.287/136.541, V25 140.914/145.227 (seed 8; 769 COMB, 156 FF, 0 BRAM), V26 129.612/134.533, V27 111.197/114.946, V28 135.567/137.204. V25 new leader. Best path from eunary to VGA 6.806 ns (0.525 clock-to-q, 4.143 routing, 2.138 logic). V29–V33 [short feedback experiment](docs/feedback.md), 96 routes; shadow output variants report separately, validation pending.
+
+- V34–V39: [grouped carry and truth-table ALU](docs/groupalu.md), 144 routes planned including controls; directed carry/overflow cases added. All variants retain registered output; validation pending.
