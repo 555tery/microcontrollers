@@ -1,0 +1,36 @@
+name: Early arithmetic and timing-driven placement
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v25.v'
+      - 'tests/tb_earlyalu*.v'
+      - 'synthesis/earlyalu*'
+      - '.github/workflows/earlyalu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: Verify all variants
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for mode in 0 1 2 3; do
+            iverilog -g2012 -s tb_earlyalu -Ptb_earlyalu.MODE=$mode -o /tmp/diff rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v25.v tests/tb_earlyalu.v
+            vvp /tmp/diff | tee results/early-diff-$mode.txt
+            iverilog -g2012 -s tb_earlyalu_timing -Ptb_earlyalu_timing.MODE=$mode -o /tmp/bench rtl/optimized/microcontroller_v25.v tests/tb_earlyalu_timing.v
+            vvp /tmp/bench | tee results/early-bench-$mode.txt
+          done
+      - name: Timing-driven placement sweep
+        run: bash synthesis/earlyalu_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: early-alu-throughput-results
+          path: results/
