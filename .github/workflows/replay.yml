@@ -1,0 +1,40 @@
+name: Universal selective replay throughput
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v40.v'
+      - 'synthesis/replay*'
+      - 'tests/tb_replay*.v'
+      - '.github/workflows/replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 40 41 42 43; do
+            mode=1; truth=1; same=0
+            case "$variant" in
+              41) same=1;;
+              42) mode=0; truth=0;;
+              43) mode=0; truth=0; same=1;;
+            esac
+            iverilog -g2012 -s tb_replay -Ptb_replay.MODE=$mode -Ptb_replay.TRUTH=$truth -Ptb_replay.SKIP_SAME=$same -o /tmp/replay rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v40.v tests/tb_replay.v
+            vvp /tmp/replay | tee results/replay-rtl-$variant.txt
+          done
+      - name: Single netlist program tests and routing
+        run: bash synthesis/replay_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-replay-results
+          path: results/
