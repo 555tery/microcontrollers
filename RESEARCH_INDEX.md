@@ -65,3 +65,5 @@
 - V56–V59 [success](https://github.com/555tery/microcontrollers/actions/runs/48718245315): 75,264 gate retirements including 4 post-synthesis holdout images, 56 routes, 18,702 RTL retirements each. Ordinary median/best MIPS V56 145.828/160.249, V57 144.696/149.127, V58 144.706/151.947, V59 122.067/125.673. V56 default mapping improved, ABC9 not yet compared. V60–V63 [carry input and ABC9](docs/carry-input.md) added, controls V40/V51/V56/V58, 86,016 gate retirements and 256 routes planned.
 
 - V64–V67 [resetless pipeline payload](docs/free-payload.md): remove reset/clock-enable from invalid internal payload registers, retain all architectural reset/valid/replay/commit controls. Based on V40/V56; ABC9 with matched timing weights, 64,512 mapped-netlist retirements and 192 routes planned. Validation pending.
+
+- V68–V71 [unified arithmetic/logic carry path](docs/unified-alu.md): algebraically move arithmetic/nonarithmetic selection before sum output, with optional registered operand masks. ABC9 matched controls V40/V56, 64,512 mapped-netlist retirement comparisons and 192 routes planned. Validation pending.

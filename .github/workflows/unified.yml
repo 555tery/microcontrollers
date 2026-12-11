@@ -1,0 +1,34 @@
+name: Universal unified arithmetic logic carry path
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v68.v'
+      - 'synthesis/unified*'
+      - 'tests/tb_unified.v'
+      - '.github/workflows/unified.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 68 69 70 71; do
+            iverilog -g2012 -s tb_unified -Ptb_unified.MODE=1 -Ptb_unified.TRUTH=1 -Ptb_unified.UNIFIED=$((variant-68)) -o /tmp/unified rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v68.v tests/tb_unified.v
+            vvp /tmp/unified | tee results/unified-rtl-$variant.txt
+          done
+      - name: ABC9 synthesis, holdout programs and routing
+        run: bash synthesis/unified_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-unified-results
+          path: results/
