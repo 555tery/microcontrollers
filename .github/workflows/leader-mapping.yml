@@ -1,0 +1,25 @@
+name: Universal leader memory mapping and fresh placement seeds
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'synthesis/leader_mapping*'
+      - '.github/workflows/leader-mapping.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - run: bash synthesis/leader_mapping_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-leader-mapping-results
+          path: |
+            results/physical/
+            results/audit/
