@@ -1,0 +1,24 @@
+name: Single-netlist anti-specialization audit
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'synthesis/generic_gate*'
+      - 'tests/tb_generic_gate.v'
+      - '.github/workflows/generic-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - run: bash synthesis/generic_gate_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-netlist-audit
+          path: results/
