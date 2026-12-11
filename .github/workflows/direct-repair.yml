@@ -1,0 +1,40 @@
+name: Universal direct repair throughput
+on:
+  push:
+    branches: ['experiment/optimization']
+    paths:
+      - 'rtl/optimized/microcontroller_v48.v'
+      - 'synthesis/direct_repair*'
+      - 'tests/tb_direct_repair.v'
+      - '.github/workflows/direct-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys nextpnr-ecp5
+      - name: RTL differential test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          for variant in 48 49 50 51; do
+            mode=1; truth=1; port=0
+            case "$variant" in
+              49) port=1;;
+              50) mode=0; truth=0;;
+              51) mode=0; truth=0; port=1;;
+            esac
+            iverilog -g2012 -s tb_direct_repair -Ptb_direct_repair.MODE=$mode -Ptb_direct_repair.TRUTH=$truth -Ptb_direct_repair.REPAIR_PORT=$port -o /tmp/repair rtl/baseline/microcontroller_v0.v rtl/optimized/microcontroller_v48.v tests/tb_direct_repair.v
+            vvp /tmp/repair | tee results/direct-repair-rtl-$variant.txt
+          done
+      - name: Single netlist program tests and routing
+        run: bash synthesis/direct_repair_sweep.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-direct-repair-results
+          path: results/
